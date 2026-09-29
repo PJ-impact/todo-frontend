@@ -34,24 +34,29 @@ export default function AuthPage() {
     try {
       if (mode === 'register') {
         await apiRequest('/auth/register', 'POST', {
-          username: formData.username,
-          email: formData.email,
-          firstName: formData.firstName,
-          lastName: formData.lastName,
+          username: formData.username.trim(),
+          email: formData.email.toLowerCase().trim(),
+          firstName: formData.firstName.trim(),
+          lastName: formData.lastName.trim(),
           password: formData.password,
         });
         setSuccess('Account created! Please sign in.');
+        setFormData({ username: '', email: '', firstName: '', lastName: '', password: '' });
         setMode('login');
       } else if (mode === 'login') {
         const res = await apiRequest('/auth/login', 'POST', {
-          email: formData.email,
+          email: formData.email.toLowerCase().trim(),
           password: formData.password,
         });
-        localStorage.setItem('token', res.accessToken);
+        // Supports both accessToken and access_token responses
+        const token = res.accessToken || res.access_token;
+        if (token) {
+          localStorage.setItem('token', token);
+        }
         router.push('/dashboard');
       } else if (mode === 'forgot') {
         await apiRequest('/auth/forgot-password', 'POST', {
-          email: formData.email,
+          email: formData.email.toLowerCase().trim(),
         });
         setSuccess('If that email is registered, a reset link has been sent.');
       }
@@ -130,50 +135,23 @@ export default function AuthPage() {
                   placeholder="johndoe"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">Email</label>
-                <input
-                  type="email"
-                  name="email"
-                  required
-                  value={formData.email}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 text-sm text-neutral-900 bg-white border border-neutral-300 rounded-lg placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                  placeholder="john@example.com"
-                />
-              </div>
             </>
           )}
 
-          {mode === 'forgot' ? (
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">Registered Email</label>
-              <input
-                type="email"
-                name="email"
-                required
-                value={formData.email}
-                onChange={handleChange}
-                className="w-full px-3 py-2 text-sm text-neutral-900 bg-white border border-neutral-300 rounded-lg placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                placeholder="name@example.com"
-              />
-            </div>
-          ) : (
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
-                {mode === 'login' ? 'Email' : 'Email'}
-              </label>
-              <input
-                type="email"
-                name="email"
-                required
-                value={formData.email}
-                onChange={handleChange}
-                className="w-full px-3 py-2 text-sm text-neutral-900 bg-white border border-neutral-300 rounded-lg placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                placeholder="john@example.com"
-              />
-            </div>
-          )}
+          <div>
+            <label className="block text-xs font-semibold text-neutral-700 mb-1">
+              {mode === 'forgot' ? 'Registered Email' : 'Email'}
+            </label>
+            <input
+              type="email"
+              name="email"
+              required
+              value={formData.email}
+              onChange={handleChange}
+              className="w-full px-3 py-2 text-sm text-neutral-900 bg-white border border-neutral-300 rounded-lg placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              placeholder="john@example.com"
+            />
+          </div>
 
           {mode !== 'forgot' && (
             <div>
@@ -223,6 +201,7 @@ export default function AuthPage() {
               </button>
             </p>
           )}
+
           {(mode === 'register' || mode === 'forgot') && (
             <p>
               Already have an account?{' '}
